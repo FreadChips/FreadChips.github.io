@@ -31,7 +31,9 @@ const zh = {
 	'home.endCta': '前往 GitHub',
 
 	'projects.title': '项目',
-	'projects.sub': '我做过的 AI Agent、研究工具和小应用。',
+	'projects.headline': '每个项目，都从一个真实问题开始。',
+	'projects.sub': '这里是我做过的 AI Agent、研究工具和小应用，每一个都附有源码和详细的说明文档。',
+	'projects.indexLabel': '项目列表',
 	'projects.moreTitle': '更多项目',
 	'projects.moreSub': '其他公开仓库，自动从 GitHub 同步。',
 	'projects.viewOnGithub': '在 GitHub 上查看全部仓库',
@@ -43,6 +45,7 @@ const zh = {
 	'project.updated': '更新于',
 
 	'blog.title': '博客',
+	'blog.headline': '边做，边记录。',
 	'blog.sub': '关于 AI、Agent 与做东西的笔记。',
 	'blog.empty': '还没有文章，敬请期待。',
 	'blog.minutes': '{n} 分钟阅读',
@@ -97,7 +100,9 @@ const en: Record<UIKey, string> = {
 	'home.endCta': 'Go to GitHub',
 
 	'projects.title': 'Projects',
-	'projects.sub': 'AI agents, research tools and small apps I have built.',
+	'projects.headline': 'Every project starts with a real problem.',
+	'projects.sub': "AI agents, research tools and small apps I've built — each with source code and detailed documentation.",
+	'projects.indexLabel': 'Project list',
 	'projects.moreTitle': 'More projects',
 	'projects.moreSub': 'Other public repositories, synced from GitHub automatically.',
 	'projects.viewOnGithub': 'See all repositories on GitHub',
@@ -109,6 +114,7 @@ const en: Record<UIKey, string> = {
 	'project.updated': 'Updated',
 
 	'blog.title': 'Blog',
+	'blog.headline': 'Notes from the workbench.',
 	'blog.sub': 'Notes on AI, agents and building things.',
 	'blog.empty': 'No posts yet — stay tuned.',
 	'blog.minutes': '{n} min read',

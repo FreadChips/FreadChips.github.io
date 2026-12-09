@@ -108,6 +108,12 @@
 	font-family: 'CJK Punct', var(--font-sans);
 }
 
+/* 中文的大标题和居中短句：尽量在标点、空格处换行，避免把词拆开；实在放不下才在字间断开 */
+[lang|='zh'] :is(.page-headline, .page-sub, .section-title, .section-sub, .hero-intro, .tile-tagline, .end-title) {
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
 /* ---------- 基础 ---------- */
 *,
 *::before,
@@ -301,6 +307,22 @@ button {
 .page-title {
 	font-size: clamp(48px, 8vw, 96px);
 	line-height: 1.04;
+	font-weight: 700;
+	letter-spacing: var(--tracking-display);
+}
+
+/* 页面开头：小标签 + 一句话大标题 */
+.page-eyebrow {
+	font-size: clamp(17px, 1.8vw, 21px);
+	font-weight: 600;
+	color: var(--text-2);
+}
+
+.page-headline {
+	max-width: 15em;
+	margin: 12px auto 0;
+	font-size: clamp(40px, 6.4vw, 80px);
+	line-height: 1.07;
 	font-weight: 700;
 	letter-spacing: var(--tracking-display);
 }

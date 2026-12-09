@@ -5,10 +5,12 @@ import type { IconName } from '../components/icons';
 import {
 	featuredProjects,
 	GITHUB_USERNAME,
+	projectCategories,
 	projectSettings,
 	type Accent,
 	type ArtVariant,
 	type FeaturedProject,
+	type ProjectCategory,
 } from '../data/site';
 import { pick, type Lang } from '../i18n/utils';
 import { getGitHubData, type Repo } from './github';
@@ -17,6 +19,7 @@ export interface ProjectView {
 	/** 页面锚点，例如 /projects/#teleagent */
 	id: string;
 	repo: string;
+	category: ProjectCategory;
 	name: string;
 	eyebrow: string;
 	tagline: string;
@@ -76,6 +79,7 @@ function toView(p: FeaturedProject, repo: Repo | undefined, lang: Lang): Project
 	return {
 		id: p.repo.toLowerCase(),
 		repo: p.repo,
+		category: p.category,
 		name: p.name ? pick(p.name, lang) : p.repo,
 		eyebrow: pick(p.eyebrow, lang),
 		tagline: pick(p.tagline, lang),
@@ -97,6 +101,19 @@ export async function getFeaturedProjects(lang: Lang): Promise<ProjectView[]> {
 	const { repos } = await getGitHubData();
 	const byName = new Map(repos.map((r) => [r.name.toLowerCase(), r]));
 	return featuredProjects.map((p) => toView(p, byName.get(p.repo.toLowerCase()), lang));
+}
+
+/** 项目页的分组：按 projectCategories 的顺序，组内保持 featuredProjects 的顺序 */
+export async function getProjectGroups(lang: Lang) {
+	const projects = await getFeaturedProjects(lang);
+	return projectCategories
+		.map((category) => ({
+			id: category.id,
+			title: category.title[lang],
+			sub: category.sub[lang],
+			projects: projects.filter((p) => p.category === category.id),
+		}))
+		.filter((group) => group.projects.length > 0);
 }
 
 const lower = (names: string[]) => new Set(names.map((n) => n.toLowerCase()));

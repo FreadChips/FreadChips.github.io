@@ -6,7 +6,7 @@ import { GITHUB_USERNAME } from '../data/site';
 import { useTranslations } from '../i18n/ui';
 import type { Lang } from '../i18n/utils';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getFeaturedProjects, getOtherRepos } from '../lib/projects';
+import { accentStyle, getOtherRepos, getProjectGroups } from '../lib/projects';
 
 interface Props {
 	lang: Lang;
@@ -14,23 +14,57 @@ interface Props {
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
-const projects = await getFeaturedProjects(lang);
+const groups = await getProjectGroups(lang);
 const others = await getOtherRepos();
+
+// 各分组的背景深浅交替，“更多项目”和最后的链接接着交替
+const moreIsAlt = groups.length % 2 === 1;
+const linkIsAlt = others.length > 0 ? moreIsAlt : groups.length % 2 === 0;
 ---
 
 <BaseLayout lang={lang} title={t('projects.title')} description={t('projects.sub')}>
 	<section class="page-hero container">
-		<h1 class="page-title rise">{t('projects.title')}</h1>
-		<p class="page-sub rise" style="--d: 1">{t('projects.sub')}</p>
-	</section>
-
-	<section class="container container-wide">
-		{projects.map((project, i) => <ProjectRow project={project} lang={lang} reverse={i % 2 === 1} />)}
+		<p class="page-eyebrow rise">{t('projects.title')}</p>
+		<h1 class="page-headline rise" style="--d: 1">{t('projects.headline')}</h1>
+		<p class="page-sub rise" style="--d: 2">{t('projects.sub')}</p>
+		<nav class="index rise" style="--d: 3" aria-label={t('projects.indexLabel')}>
+			{
+				groups
+					.flatMap((group) => group.projects)
+					.map((project) => (
+						<a class="index-chip" href={`#${project.id}`} style={accentStyle(project.accent)}>
+							<i />
+							{project.name}
+						</a>
+					))
+			}
+		</nav>
 	</section>
 
 	{
+		groups.map((group, gi) => (
+			<section
+				class:list={['group', { 'section-alt': gi % 2 === 1, 'group-first': gi === 0 }]}
+				aria-labelledby={`group-${group.id}`}
+			>
+				<div class="container container-wide">
+					<header class="section-head group-head" data-reveal>
+						<h2 class="section-title" id={`group-${group.id}`}>
+							{group.title}
+						</h2>
+						<p class="section-sub">{group.sub}</p>
+					</header>
+					{group.projects.map((project, i) => (
+						<ProjectRow project={project} lang={lang} reverse={i % 2 === 1} />
+					))}
+				</div>
+			</section>
+		))
+	}
+
+	{
 		others.length > 0 && (
-			<section class="section section-alt">
+			<section class:list={['section', { 'section-alt': moreIsAlt }]}>
 				<div class="container container-wide">
 					<header class="section-head" data-reveal>
 						<h2 class="section-title">{t('projects.moreTitle')}</h2>
@@ -46,7 +80,7 @@ const others = await getOtherRepos();
 		)
 	}
 
-	<section class:list={['github-link', { 'section-alt': others.length > 0 }]}>
+	<section class:list={['github-link', { 'section-alt': linkIsAlt }]}>
 		<p class="container" data-reveal>
 			<a class="link-more" href={`https://github.com/${GITHUB_USERNAME}?tab=repositories`} target="_blank" rel="noopener">
 				{t('projects.viewOnGithub')}<Icon name="external" />
@@ -56,6 +90,59 @@ const others = await getOtherRepos();
 </BaseLayout>
 
 <style>
+	/* ---------- 项目目录 ---------- */
+	.index {
+		max-width: 860px;
+		margin: clamp(36px, 5vw, 56px) auto 0;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px;
+	}
+
+	.index-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		padding: 9px 17px;
+		border-radius: 999px;
+		background: var(--tile);
+		color: var(--text);
+		font-size: 15px;
+		font-weight: 500;
+		letter-spacing: 0;
+		transition:
+			transform 0.25s var(--ease),
+			box-shadow 0.25s var(--ease);
+	}
+
+	.index-chip:hover {
+		text-decoration: none;
+		transform: translateY(-2px);
+		box-shadow: var(--lift-shadow);
+	}
+
+	.index-chip i {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: linear-gradient(135deg, var(--a), var(--b));
+	}
+
+	/* ---------- 分组 ---------- */
+	.group {
+		padding-block: clamp(72px, 10vw, 128px) clamp(24px, 4vw, 48px);
+	}
+
+	.group-first {
+		padding-top: clamp(40px, 6vw, 80px);
+	}
+
+	.group-head {
+		margin-bottom: 0;
+	}
+
+	/* ---------- 更多项目 ---------- */
 	.repo-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
@@ -63,13 +150,8 @@ const others = await getOtherRepos();
 	}
 
 	.github-link {
-		padding: 8px 0 clamp(80px, 10vw, 120px);
+		padding: clamp(24px, 4vw, 48px) 0 clamp(80px, 10vw, 120px);
 		text-align: center;
 		font-size: 17px;
-	}
-
-	.github-link.section-alt {
-		padding-top: 0;
-		margin-top: -40px;
 	}
 </style>

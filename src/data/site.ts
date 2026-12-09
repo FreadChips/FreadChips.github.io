@@ -141,6 +141,36 @@ export const socials: { label: string; href: string; icon: IconName }[] = [
 // 精选项目：按这里的顺序展示。语言、更新时间会自动从 GitHub 获取。
 // ------------------------------------------------------------------
 export type Accent = 'indigo' | 'teal' | 'orange' | 'blue' | 'green' | 'pink';
+export type ProjectCategory = 'agent' | 'apps' | 'tools';
+
+/** 项目页按这几类分组展示（按这里的顺序） */
+export const projectCategories: { id: ProjectCategory; title: Localized; sub: Localized }[] = [
+	{
+		id: 'agent',
+		title: { zh: 'AI Agent', en: 'AI agents' },
+		sub: {
+			zh: '听懂需求、调用工具、检查自己的结果，把一件真实的工作做完。',
+			en: 'Understanding requests, using tools, checking their own work — and finishing real tasks.',
+		},
+	},
+	{
+		id: 'apps',
+		title: { zh: 'AI 应用与研究', en: 'AI applications & research' },
+		sub: {
+			zh: '把模型用到投研和科研里，让每个结果都能追溯、可以核对。',
+			en: 'Models put to work on investing and research — with results you can trace and verify.',
+		},
+	},
+	{
+		id: 'tools',
+		title: { zh: '实用工具', en: 'Handy tools' },
+		sub: {
+			zh: '把重复的事情做成顺手的工具，并开源出来。',
+			en: 'Repetitive chores, turned into tools worth sharing.',
+		},
+	},
+];
+
 export type ArtVariant =
 	| 'clips'
 	| 'search'
@@ -155,6 +185,8 @@ export type ArtVariant =
 export interface FeaturedProject {
 	/** GitHub 仓库名 */
 	repo: string;
+	/** 在项目页属于哪一组：agent / apps / tools */
+	category: ProjectCategory;
 	/** 显示名称，默认使用仓库名 */
 	name?: string | Localized;
 	/** 名称上方的小字分类 */
@@ -179,6 +211,7 @@ export interface FeaturedProject {
 export const featuredProjects: FeaturedProject[] = [
 	{
 		repo: 'ClipForge',
+		category: 'agent',
 		eyebrow: { zh: 'AI Agent · 多模态数据', en: 'AI agent · Multimodal data' },
 		tagline: {
 			zh: '听懂需求、会主动澄清的视频数据 Agent。',
@@ -194,6 +227,7 @@ export const featuredProjects: FeaturedProject[] = [
 	},
 	{
 		repo: 'NativeScout',
+		category: 'agent',
 		eyebrow: { zh: 'AI Agent · 广告搜索', en: 'AI agent · Ad search' },
 		tagline: {
 			zh: '一句需求，找到能直接投放的达人素材。',
@@ -209,6 +243,7 @@ export const featuredProjects: FeaturedProject[] = [
 	},
 	{
 		repo: 'ai-value-investing',
+		category: 'apps',
 		name: { zh: 'AI 价值投资助手', en: 'AI Value Investing Assistant' },
 		eyebrow: { zh: 'AI 研究助手 · 美股投研', en: 'AI research assistant · Equities' },
 		tagline: {
@@ -225,6 +260,7 @@ export const featuredProjects: FeaturedProject[] = [
 	},
 	{
 		repo: 'teleAgent',
+		category: 'agent',
 		eyebrow: { zh: 'AI Agent · 科研助手', en: 'AI agent · Research assistant' },
 		tagline: {
 			zh: '会自己做仿真的 5G/6G 研究助手。',
@@ -240,6 +276,7 @@ export const featuredProjects: FeaturedProject[] = [
 	},
 	{
 		repo: 'bilingual-reader',
+		category: 'tools',
 		eyebrow: { zh: 'Agent Skill · 阅读', en: 'Agent skill · Reading' },
 		tagline: {
 			zh: '把英文书、论文和财报，变成逐句对照的双语精读本。',
@@ -255,6 +292,7 @@ export const featuredProjects: FeaturedProject[] = [
 	},
 	{
 		repo: 'Resume-Helper',
+		category: 'tools',
 		name: { zh: '简历助手', en: 'Resume Helper' },
 		eyebrow: { zh: 'Web 应用 · 效率工具', en: 'Web app · Productivity' },
 		tagline: {
@@ -272,6 +310,7 @@ export const featuredProjects: FeaturedProject[] = [
 	},
 	{
 		repo: 'ChannelGPT',
+		category: 'apps',
 		name: 'Channel-GPT',
 		eyebrow: { zh: '深度学习 · 时序预测', en: 'Deep learning · Sequence prediction' },
 		tagline: {

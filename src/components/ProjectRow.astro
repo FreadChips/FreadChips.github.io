@@ -1,5 +1,5 @@
 ---
-/** 项目页的详细条目：左右交替排列 */
+/** 项目页的详细条目：插画与文字左右交替；窄屏时依次为 标题 → 插画 → 介绍 */
 import Icon from './Icon.astro';
 import ProjectArt from './ProjectArt.astro';
 import { useTranslations } from '../i18n/ui';
@@ -20,10 +20,14 @@ const t = useTranslations(lang);
 	<div class="prow-art" data-reveal>
 		<ProjectArt project={p} lang={lang} />
 	</div>
-	<div class="prow-info" data-reveal style="--d: 1">
+
+	<div class="prow-head" data-reveal style="--d: 1">
 		<p class="prow-eyebrow">{p.eyebrow}</p>
-		<h2 class="prow-title">{p.name}</h2>
+		<h3 class="prow-title">{p.name}</h3>
 		<p class="prow-tagline">{p.tagline}</p>
+	</div>
+
+	<div class="prow-body" data-reveal style="--d: 2">
 		<p class="prow-desc">{p.description}</p>
 		<ul class="tags" role="list">
 			{p.tags.map((tag) => <li>{tag}</li>)}
@@ -72,24 +76,42 @@ const t = useTranslations(lang);
 	.prow {
 		display: grid;
 		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-		align-items: center;
-		gap: clamp(32px, 6vw, 96px);
-		padding-block: clamp(56px, 8vw, 112px);
+		grid-template-areas:
+			'art head'
+			'art body';
+		column-gap: clamp(32px, 6vw, 96px);
+		padding-block: clamp(48px, 7vw, 96px);
 		scroll-margin-top: var(--nav-h);
+	}
+
+	.prow-reverse {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+		grid-template-areas:
+			'head art'
+			'body art';
 	}
 
 	.prow + .prow {
 		border-top: 1px solid var(--hairline);
 	}
 
-	.prow-reverse .prow-art {
-		order: 2;
-	}
-
 	.prow-art {
+		grid-area: art;
+		align-self: center;
 		padding: clamp(16px, 3vw, 40px);
 		border-radius: var(--radius-lg);
 		background: var(--tile);
+	}
+
+	/* 标题贴着中线往上、介绍贴着中线往下，两块合起来在插画旁垂直居中 */
+	.prow-head {
+		grid-area: head;
+		align-self: end;
+	}
+
+	.prow-body {
+		grid-area: body;
+		align-self: start;
 	}
 
 	.prow-eyebrow {
@@ -153,12 +175,17 @@ const t = useTranslations(lang);
 	}
 
 	@media (max-width: 834px) {
-		.prow {
+		.prow,
+		.prow-reverse {
 			grid-template-columns: minmax(0, 1fr);
+			grid-template-areas:
+				'head'
+				'art'
+				'body';
 		}
 
-		.prow-reverse .prow-art {
-			order: 0;
+		.prow-art {
+			margin: 28px 0 10px;
 		}
 	}
 </style>

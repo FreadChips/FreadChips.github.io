@@ -24,9 +24,10 @@ for (const entry of entries) {
 
 <BaseLayout lang={lang} title={t('blog.title')} description={t('blog.sub')}>
 	<section class="page-hero container">
-		<h1 class="page-title rise">{t('blog.title')}</h1>
-		<p class="page-sub rise" style="--d: 1">{t('blog.sub')}</p>
-		<p class="rss rise" style="--d: 2">
+		<p class="page-eyebrow rise">{t('blog.title')}</p>
+		<h1 class="page-headline rise" style="--d: 1">{t('blog.headline')}</h1>
+		<p class="page-sub rise" style="--d: 2">{t('blog.sub')}</p>
+		<p class="rss rise" style="--d: 3">
 			<a class="link-more" href={localizePath('/rss.xml', lang)}><Icon name="rss" />&nbsp;{t('blog.rss')}</a>
 		</p>
 	</section>
