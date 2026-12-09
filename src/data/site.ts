@@ -28,8 +28,8 @@ export const hero = {
 	eyebrow: { zh: '你好，我是 FreadChips', en: "Hi, I'm FreadChips" } as Localized,
 	/** 标题分两行，highlight 那一行显示为渐变色 */
 	title: {
-		zh: { lead: '让 AI，', highlight: '真正把事做完。' },
-		en: { lead: 'AI that actually', highlight: 'gets things done.' },
+		zh: { lead: '专注科学，', highlight: '升华自我' },
+		en: { lead: 'Focused on science,', highlight: 'growing beyond myself' },
 	} as Localized<{ lead: string; highlight: string }>,
 	intro: {
 		zh: '我专注于大模型应用与 AI Agent——让模型听懂需求、调用合适的工具、检查自己的结果，可靠地完成真实的工作。也喜欢做一些让日常更顺手的小工具。',
