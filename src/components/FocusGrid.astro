@@ -1,0 +1,75 @@
+---
+/** “我在做什么”三张卡片 */
+import Icon from './Icon.astro';
+import { focusAreas } from '../data/site';
+import type { Lang } from '../i18n/utils';
+import { accentStyle } from '../lib/projects';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+---
+
+<div class="focus-grid">
+	{
+		focusAreas.map((area, i) => (
+			<article class="focus-card" data-reveal style={`${accentStyle(area.accent)};--d:${i}`}>
+				<span class="focus-icon">
+					<Icon name={area.icon} />
+				</span>
+				<h3>{area.title[lang]}</h3>
+				<p>{area.text[lang]}</p>
+			</article>
+		))
+	}
+</div>
+
+<style>
+	.focus-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	.focus-card {
+		padding: clamp(28px, 3vw, 40px);
+		border-radius: var(--radius-lg);
+		background: var(--tile);
+	}
+
+	.focus-icon {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border-radius: 16px;
+		color: #fff;
+		background: linear-gradient(135deg, var(--a), var(--b));
+		box-shadow: 0 8px 24px color-mix(in srgb, var(--a) 32%, transparent);
+	}
+
+	.focus-icon :global(.icon) {
+		width: 26px;
+		height: 26px;
+	}
+
+	h3 {
+		margin-top: 28px;
+		font-size: clamp(22px, 2.2vw, 28px);
+		font-weight: 700;
+		letter-spacing: var(--tracking-display);
+	}
+
+	p {
+		margin-top: 12px;
+		color: var(--text-2);
+	}
+
+	@media (max-width: 900px) {
+		.focus-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

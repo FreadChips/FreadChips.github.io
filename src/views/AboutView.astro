@@ -1,0 +1,106 @@
+---
+import FocusGrid from '../components/FocusGrid.astro';
+import Icon from '../components/Icon.astro';
+import SkillGroups from '../components/SkillGroups.astro';
+import { about, profile, socials } from '../data/site';
+import { useTranslations } from '../i18n/ui';
+import type { Lang } from '../i18n/utils';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<BaseLayout lang={lang} title={t('about.title')} description={about[lang][0]}>
+	<section class="page-hero container">
+		<img class="avatar rise" src={profile.avatar} alt={profile.name} width="128" height="128" />
+		<h1 class="page-title rise" style="--d: 1">{t('about.title')}</h1>
+		<p class="page-sub rise" style="--d: 2">{profile.role[lang]}</p>
+	</section>
+
+	<section class="container container-narrow story">
+		{about[lang].map((paragraph, i) => <p data-reveal style={`--d:${i}`}>{paragraph}</p>)}
+	</section>
+
+	<section class="section section-alt">
+		<div class="container container-wide">
+			<header class="section-head" data-reveal>
+				<h2 class="section-title">{t('about.focusTitle')}</h2>
+			</header>
+			<FocusGrid lang={lang} />
+		</div>
+	</section>
+
+	<section class="section">
+		<div class="container container-wide">
+			<header class="section-head" data-reveal>
+				<h2 class="section-title">{t('about.skillsTitle')}</h2>
+			</header>
+			<SkillGroups lang={lang} />
+		</div>
+	</section>
+
+	<section class="section section-alt">
+		<div class="container contact" data-reveal>
+			<h2 class="section-title">{t('about.contactTitle')}</h2>
+			<p class="section-sub">{t('about.contactSub')}</p>
+			<p class="socials">
+				{
+					socials.map((s) => (
+						<a class="btn btn-secondary" href={s.href} target="_blank" rel="noopener me">
+							<Icon name={s.icon} />
+							{s.label}
+						</a>
+					))
+				}
+			</p>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.avatar {
+		width: 128px;
+		height: 128px;
+		margin: 0 auto 28px;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+	}
+
+	.story {
+		padding-bottom: clamp(80px, 11vw, 140px);
+	}
+
+	.story p {
+		font-size: clamp(19px, 2vw, 23px);
+		line-height: 1.7;
+		color: var(--text-2);
+	}
+
+	.story p:first-child {
+		color: var(--text);
+		font-weight: 500;
+	}
+
+	.story p + p {
+		margin-top: 1.2em;
+	}
+
+	.contact {
+		max-width: 760px;
+		text-align: center;
+	}
+
+	.socials {
+		margin-top: 36px;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 12px;
+	}
+</style>

@@ -1,0 +1,303 @@
+---
+import FocusGrid from '../components/FocusGrid.astro';
+import Icon from '../components/Icon.astro';
+import PostList from '../components/PostList.astro';
+import ProjectTile from '../components/ProjectTile.astro';
+import SkillGroups from '../components/SkillGroups.astro';
+import { about, GITHUB_USERNAME, hero, profile, settings } from '../data/site';
+import { useTranslations } from '../i18n/ui';
+import { localizePath, type Lang } from '../i18n/utils';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPostsForLang } from '../lib/blog';
+import { getFeaturedProjects } from '../lib/projects';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const projects = (await getFeaturedProjects(lang)).slice(0, settings.homeProjectCount);
+const posts = (await getPostsForLang(lang)).slice(0, settings.homePostCount);
+const heading = hero.title[lang];
+const githubUrl = `https://github.com/${GITHUB_USERNAME}`;
+---
+
+<BaseLayout lang={lang}>
+	<!-- 首屏 -->
+	<section class="hero">
+		<div class="hero-bg" aria-hidden="true">
+			<div class="hero-glow"></div>
+			<div class="hero-rings">
+				{[0, 1, 2, 3].map((i) => <span style={`--i:${i}`} />)}
+			</div>
+		</div>
+		<div class="container">
+			<img class="hero-avatar rise" src={profile.avatar} alt="" width="88" height="88" />
+			<p class="hero-eyebrow rise" style="--d: 1">{hero.eyebrow[lang]}</p>
+			<h1 class="hero-title rise" style="--d: 2">
+				{heading.lead}<br /><span class="gradient-text">{heading.highlight}</span>
+			</h1>
+			<p class="hero-intro rise" style="--d: 3">{hero.intro[lang]}</p>
+			<div class="hero-cta rise" style="--d: 4">
+				<a class="btn" href={localizePath('/projects/', lang)}>{t('home.ctaProjects')}</a>
+				<a class="link-more" href={githubUrl}>{t('home.ctaGithub')}<Icon name="chevron" /></a>
+			</div>
+		</div>
+	</section>
+
+	<!-- 我在做什么 -->
+	<section class="section section-alt">
+		<div class="container container-wide">
+			<header class="section-head" data-reveal>
+				<h2 class="section-title">{t('home.focusTitle')}</h2>
+				<p class="section-sub">{t('home.focusSub')}</p>
+			</header>
+			<FocusGrid lang={lang} />
+		</div>
+	</section>
+
+	<!-- 精选项目 -->
+	<section class="section">
+		<div class="container container-wide">
+			<header class="section-head" data-reveal>
+				<h2 class="section-title">{t('home.projectsTitle')}</h2>
+				<p class="section-sub">{t('home.projectsSub')}</p>
+			</header>
+			<div class="tiles">
+				{projects.map((project, i) => <ProjectTile project={project} lang={lang} wide={i === 0} index={i - 1} />)}
+			</div>
+			<p class="section-foot" data-reveal>
+				<a class="link-more" href={localizePath('/projects/', lang)}>
+					{t('home.viewAllProjects')}<Icon name="chevron" />
+				</a>
+			</p>
+		</div>
+	</section>
+
+	<!-- 关于我 -->
+	<section class="section section-alt">
+		<div class="container container-wide about">
+			<div class="about-text" data-reveal>
+				<h2 class="section-title">{t('home.aboutTitle')}</h2>
+				<p class="about-lead">{about[lang][0]}</p>
+				<a class="link-more" href={localizePath('/about/', lang)}>{t('home.aboutMore')}<Icon name="chevron" /></a>
+			</div>
+			<SkillGroups lang={lang} compact />
+		</div>
+	</section>
+
+	<!-- 最新文章 -->
+	{
+		posts.length > 0 && (
+			<section class="section">
+				<div class="container">
+					<header class="posts-head" data-reveal>
+						<h2 class="section-title">{t('home.postsTitle')}</h2>
+						<a class="link-more" href={localizePath('/blog/', lang)}>
+							{t('home.allPosts')}
+							<Icon name="chevron" />
+						</a>
+					</header>
+					<PostList entries={posts} lang={lang} />
+				</div>
+			</section>
+		)
+	}
+
+	<!-- 结尾 -->
+	<section class:list={['section', 'end', { 'section-alt': posts.length > 0 }]}>
+		<div class="container end-inner" data-reveal>
+			<h2 class="end-title">{t('home.endTitle')}</h2>
+			<p class="section-sub">{t('home.endSub')}</p>
+			<a class="btn btn-lg" href={githubUrl}><Icon name="github" />{t('home.endCta')}</a>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	/* ---------- 首屏 ---------- */
+	.hero {
+		position: relative;
+		overflow: hidden;
+		isolation: isolate;
+		padding: clamp(56px, 10vw, 128px) 0 clamp(88px, 12vw, 160px);
+		text-align: center;
+	}
+
+	.hero-bg {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+	}
+
+	.hero-glow {
+		position: absolute;
+		left: 50%;
+		top: 48%;
+		width: min(1000px, 150vw);
+		aspect-ratio: 1.7;
+		translate: -50% -50%;
+		background:
+			radial-gradient(closest-side at 36% 52%, rgba(10, 132, 255, 0.2), transparent),
+			radial-gradient(closest-side at 64% 48%, rgba(191, 90, 242, 0.16), transparent);
+		filter: blur(30px);
+	}
+
+	.hero-rings {
+		position: absolute;
+		left: 50%;
+		top: 48%;
+		width: min(1240px, 200vw);
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		-webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent);
+		mask-image: radial-gradient(closest-side, #000 50%, transparent);
+	}
+
+	.hero-rings span {
+		position: absolute;
+		inset: 0;
+		border: 1px solid var(--ring);
+		border-radius: 50%;
+		opacity: 0;
+		animation: ripple 12s linear infinite;
+		animation-delay: calc(var(--i) * -3s);
+	}
+
+	@keyframes ripple {
+		0% {
+			transform: scale(0.12);
+			opacity: 0;
+		}
+		12% {
+			opacity: 1;
+		}
+		100% {
+			transform: scale(1);
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.hero-rings span {
+			animation: none;
+			opacity: 0.7;
+			transform: scale(calc(0.25 + var(--i) * 0.2));
+		}
+	}
+
+	.hero-avatar {
+		width: 88px;
+		height: 88px;
+		margin: 0 auto 24px;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow:
+			0 0 0 4px var(--bg),
+			0 12px 32px rgba(0, 0, 0, 0.16);
+	}
+
+	.hero-eyebrow {
+		font-size: clamp(17px, 1.8vw, 21px);
+		font-weight: 600;
+		color: var(--text-2);
+	}
+
+	.hero-title {
+		margin-top: 12px;
+		font-size: clamp(46px, 9vw, 108px);
+		line-height: 1.04;
+		font-weight: 700;
+		letter-spacing: var(--tracking-display);
+	}
+
+	.hero-intro {
+		max-width: 700px;
+		margin: 28px auto 0;
+		text-wrap: balance;
+		font-size: clamp(19px, 2.1vw, 24px);
+		line-height: 1.45;
+		color: var(--text-2);
+	}
+
+	.hero-cta {
+		margin-top: 40px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 16px 32px;
+		font-size: 17px;
+	}
+
+	/* ---------- 项目磁贴 ---------- */
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 20px;
+	}
+
+	@media (max-width: 834px) {
+		.tiles {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	/* ---------- 关于 ---------- */
+	.about {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+		align-items: center;
+		gap: clamp(40px, 6vw, 96px);
+	}
+
+	.about-lead {
+		margin: 24px 0 28px;
+		font-size: clamp(18px, 1.8vw, 21px);
+		line-height: 1.65;
+		color: var(--text-2);
+	}
+
+	.about-text .link-more {
+		font-size: 17px;
+	}
+
+	@media (max-width: 900px) {
+		.about {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	/* ---------- 文章 ---------- */
+	.posts-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px 32px;
+		margin-bottom: clamp(32px, 4vw, 48px);
+	}
+
+	.posts-head .link-more {
+		font-size: 17px;
+	}
+
+	/* ---------- 结尾 ---------- */
+	.end-inner {
+		max-width: 760px;
+		text-align: center;
+	}
+
+	.end-title {
+		font-size: clamp(40px, 6.4vw, 80px);
+		line-height: 1.05;
+		font-weight: 700;
+		letter-spacing: var(--tracking-display);
+	}
+
+	.end-inner .btn {
+		margin-top: 36px;
+	}
+</style>

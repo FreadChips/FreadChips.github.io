@@ -1,0 +1,176 @@
+---
+/** 首页的项目磁贴；wide 为 true 时横跨两列 */
+import Icon from './Icon.astro';
+import ProjectArt from './ProjectArt.astro';
+import { useTranslations } from '../i18n/ui';
+import { localizePath, type Lang } from '../i18n/utils';
+import { accentStyle, type ProjectView } from '../lib/projects';
+
+interface Props {
+	project: ProjectView;
+	lang: Lang;
+	wide?: boolean;
+	index?: number;
+}
+
+const { project: p, lang, wide = false, index = 0 } = Astro.props;
+const t = useTranslations(lang);
+const external = p.demo ? { href: p.demo, label: t('project.demo') } : { href: p.url, label: t('project.source') };
+---
+
+<div class:list={['tile-cell', { 'is-wide': wide }]} data-reveal style={`--d:${wide ? 0 : index % 2}`}>
+	<article class:list={['tile', { 'tile-wide': wide }]} style={accentStyle(p.accent)}>
+		<div class="tile-text">
+			<p class="tile-eyebrow">{p.eyebrow}</p>
+			<h3 class="tile-title">{p.name}</h3>
+			<p class="tile-tagline">{p.tagline}</p>
+			<p class="tile-links">
+				<a class="link-more" href={localizePath(`/projects/#${p.id}`, lang)}>
+					{t('project.learnMore')}<span class="sr-only">: {p.name}</span><Icon name="chevron" />
+				</a>
+				<a class="link-more" href={external.href} target="_blank" rel="noopener">
+					{external.label}<span class="sr-only">: {p.name}</span><Icon name="external" />
+				</a>
+			</p>
+		</div>
+		<div class="tile-art">
+			<ProjectArt project={p} lang={lang} />
+		</div>
+	</article>
+</div>
+
+<style>
+	.tile-cell {
+		min-width: 0;
+	}
+
+	.tile-cell.is-wide {
+		grid-column: 1 / -1;
+	}
+
+	.tile {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		padding: clamp(36px, 4vw, 52px) clamp(24px, 3vw, 40px) clamp(20px, 2vw, 28px);
+		border-radius: var(--radius-lg);
+		background: var(--tile);
+		text-align: center;
+		transition:
+			transform 0.6s var(--ease-out),
+			box-shadow 0.6s var(--ease-out);
+	}
+
+	.tile:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--lift-shadow);
+	}
+
+	.tile-eyebrow {
+		font-size: 14px;
+		font-weight: 600;
+		letter-spacing: 0;
+		color: var(--ink);
+	}
+
+	:global([data-theme='dark']) .tile-eyebrow {
+		color: var(--ink-dark);
+	}
+
+	.tile-title {
+		margin-top: 8px;
+		font-size: clamp(30px, 3.4vw, 44px);
+		line-height: 1.08;
+		font-weight: 700;
+		letter-spacing: var(--tracking-display);
+	}
+
+	.tile-tagline {
+		max-width: 28em;
+		margin: 10px auto 0;
+		font-size: clamp(17px, 1.6vw, 21px);
+		line-height: 1.42;
+		color: var(--text-2);
+		text-wrap: balance;
+	}
+
+	.tile-links {
+		margin-top: 18px;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 8px 28px;
+		font-size: 17px;
+	}
+
+	.tile-art {
+		margin-top: auto;
+		padding-top: clamp(24px, 3vw, 40px);
+		display: flex;
+		justify-content: center;
+	}
+
+	.tile-art > :global(.art) {
+		width: min(100%, 520px);
+	}
+
+	.tile-wide {
+		flex-direction: row;
+		align-items: center;
+		gap: clamp(24px, 4vw, 64px);
+		padding: clamp(36px, 5vw, 72px);
+		text-align: left;
+	}
+
+	.tile-wide .tile-text {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.tile-wide .tile-title {
+		font-size: clamp(36px, 4.8vw, 64px);
+	}
+
+	.tile-wide .tile-tagline {
+		margin-left: 0;
+		font-size: clamp(19px, 1.9vw, 24px);
+	}
+
+	.tile-wide .tile-links {
+		justify-content: flex-start;
+	}
+
+	.tile-wide .tile-art {
+		flex: 1.2 1 0;
+		min-width: 0;
+		margin-top: 0;
+		padding-top: 0;
+	}
+
+	.tile-wide .tile-art > :global(.art) {
+		width: min(100%, 600px);
+	}
+
+	@media (max-width: 834px) {
+		.tile-wide {
+			flex-direction: column;
+			padding: clamp(36px, 4vw, 52px) clamp(24px, 3vw, 40px) clamp(20px, 2vw, 28px);
+			text-align: center;
+		}
+
+		.tile-wide .tile-tagline {
+			margin-inline: auto;
+		}
+
+		.tile-wide .tile-links {
+			justify-content: center;
+		}
+
+		.tile-wide .tile-art {
+			width: 100%;
+			margin-top: auto;
+			padding-top: clamp(24px, 3vw, 40px);
+		}
+	}
+</style>

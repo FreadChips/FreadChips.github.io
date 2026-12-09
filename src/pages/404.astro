@@ -1,0 +1,61 @@
+---
+/** GitHub Pages 对所有不存在的路径都返回这个页面，所以同时显示中英文 */
+import { useTranslations } from '../i18n/ui';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const zh = useTranslations('zh');
+const en = useTranslations('en');
+---
+
+<BaseLayout lang="zh" title="404" alternatePath="/en/" noindex>
+	<section class="nf container">
+		<p class="nf-code"><span class="gradient-text">404</span></p>
+		<h1 class="nf-title">{zh('404.title')}</h1>
+		<p class="nf-sub">{zh('404.sub')}</p>
+		<p class="nf-sub nf-en" lang="en">{en('404.title')} — {en('404.sub')}</p>
+		<p class="nf-actions">
+			<a class="btn" href="/">{zh('404.home')}</a>
+			<a class="btn btn-secondary" href="/en/" lang="en">{en('404.home')}</a>
+		</p>
+	</section>
+</BaseLayout>
+
+<style>
+	.nf {
+		padding-block: clamp(80px, 14vw, 180px);
+		text-align: center;
+	}
+
+	.nf-code {
+		font-size: clamp(88px, 16vw, 180px);
+		line-height: 1;
+		font-weight: 800;
+		letter-spacing: -0.05em;
+	}
+
+	.nf-title {
+		margin-top: 12px;
+		font-size: clamp(32px, 4.4vw, 48px);
+		font-weight: 700;
+	}
+
+	.nf-sub {
+		margin-top: 14px;
+		font-size: 19px;
+		color: var(--text-2);
+	}
+
+	.nf-en {
+		margin-top: 6px;
+		font-size: 16px;
+		color: var(--text-3);
+	}
+
+	.nf-actions {
+		margin-top: 40px;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 12px;
+	}
+</style>

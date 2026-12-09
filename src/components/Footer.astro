@@ -1,0 +1,121 @@
+---
+import Icon from './Icon.astro';
+import { profile, socials } from '../data/site';
+import { useTranslations } from '../i18n/ui';
+import { localizePath, type Lang } from '../i18n/utils';
+
+interface Props {
+	lang: Lang;
+	altPath: string;
+}
+
+const { lang, altPath } = Astro.props;
+const t = useTranslations(lang);
+const year = new Date().getFullYear();
+const here = Astro.url.pathname;
+const zhHref = lang === 'zh' ? here : altPath;
+const enHref = lang === 'en' ? here : altPath;
+---
+
+<footer class="footer">
+	<div class="container container-wide">
+		<div class="footer-top">
+			<div>
+				<a class="footer-brand" href={localizePath('/', lang)}>{profile.name}</a>
+				<p class="footer-role">{profile.role[lang]}</p>
+			</div>
+			<nav class="footer-nav" aria-label="Footer">
+				<a href={localizePath('/projects/', lang)}>{t('nav.projects')}</a>
+				<a href={localizePath('/blog/', lang)}>{t('nav.blog')}</a>
+				<a href={localizePath('/about/', lang)}>{t('nav.about')}</a>
+				{socials.map((s) => <a href={s.href}>{s.label}</a>)}
+				<a href={localizePath('/rss.xml', lang)}>RSS</a>
+			</nav>
+		</div>
+		<div class="footer-bottom">
+			<p>© {year} {profile.name}. {t('footer.builtWith')}</p>
+			<p class="footer-lang">
+				<Icon name="globe" />
+				<span class="sr-only">{t('footer.language')}:</span>
+				<a
+					href={zhHref}
+					lang="zh-CN"
+					hreflang="zh-CN"
+					data-lang-switch="zh"
+					aria-current={lang === 'zh' ? 'true' : undefined}>中文</a
+				>
+				<span aria-hidden="true">/</span>
+				<a
+					href={enHref}
+					lang="en"
+					hreflang="en"
+					data-lang-switch="en"
+					aria-current={lang === 'en' ? 'true' : undefined}>English</a
+				>
+			</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.footer {
+		padding: 44px 0 36px;
+		background: var(--bg-alt);
+		color: var(--text-3);
+		font-size: 13px;
+		line-height: 1.5;
+		letter-spacing: 0;
+	}
+
+	.footer-top {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 24px 48px;
+		padding-bottom: 24px;
+		border-bottom: 1px solid var(--hairline);
+	}
+
+	.footer-brand {
+		color: var(--text);
+		font-size: 17px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	.footer-role {
+		margin-top: 4px;
+	}
+
+	.footer-nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 26px;
+	}
+
+	.footer-nav a,
+	.footer-lang a {
+		color: var(--text-2);
+	}
+
+	.footer-nav a:hover,
+	.footer-lang a:hover,
+	.footer-lang a[aria-current] {
+		color: var(--text);
+	}
+
+	.footer-bottom {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 12px 32px;
+		padding-top: 20px;
+	}
+
+	.footer-lang {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+</style>

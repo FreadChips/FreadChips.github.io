@@ -1,0 +1,75 @@
+---
+import Icon from '../components/Icon.astro';
+import ProjectRow from '../components/ProjectRow.astro';
+import RepoCard from '../components/RepoCard.astro';
+import { GITHUB_USERNAME } from '../data/site';
+import { useTranslations } from '../i18n/ui';
+import type { Lang } from '../i18n/utils';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getFeaturedProjects, getOtherRepos } from '../lib/projects';
+
+interface Props {
+	lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const projects = await getFeaturedProjects(lang);
+const others = await getOtherRepos();
+---
+
+<BaseLayout lang={lang} title={t('projects.title')} description={t('projects.sub')}>
+	<section class="page-hero container">
+		<h1 class="page-title rise">{t('projects.title')}</h1>
+		<p class="page-sub rise" style="--d: 1">{t('projects.sub')}</p>
+	</section>
+
+	<section class="container container-wide">
+		{projects.map((project, i) => <ProjectRow project={project} lang={lang} reverse={i % 2 === 1} />)}
+	</section>
+
+	{
+		others.length > 0 && (
+			<section class="section section-alt">
+				<div class="container container-wide">
+					<header class="section-head" data-reveal>
+						<h2 class="section-title">{t('projects.moreTitle')}</h2>
+						<p class="section-sub">{t('projects.moreSub')}</p>
+					</header>
+					<div class="repo-grid">
+						{others.map((repo, i) => (
+							<RepoCard repo={repo} lang={lang} index={i} />
+						))}
+					</div>
+				</div>
+			</section>
+		)
+	}
+
+	<section class:list={['github-link', { 'section-alt': others.length > 0 }]}>
+		<p class="container" data-reveal>
+			<a class="link-more" href={`https://github.com/${GITHUB_USERNAME}?tab=repositories`} target="_blank" rel="noopener">
+				{t('projects.viewOnGithub')}<Icon name="external" />
+			</a>
+		</p>
+	</section>
+</BaseLayout>
+
+<style>
+	.repo-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		gap: 16px;
+	}
+
+	.github-link {
+		padding: 8px 0 clamp(80px, 10vw, 120px);
+		text-align: center;
+		font-size: 17px;
+	}
+
+	.github-link.section-alt {
+		padding-top: 0;
+		margin-top: -40px;
+	}
+</style>

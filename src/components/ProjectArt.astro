@@ -1,0 +1,1471 @@
+---
+/**
+ * 项目封面插画（纯 CSS / SVG，跟随深浅色）。
+ * 在 site.ts 里给项目设置 image 后，会改为显示你提供的截图。
+ */
+import Icon from './Icon.astro';
+import type { Lang } from '../i18n/utils';
+import type { ProjectView } from '../lib/projects';
+
+interface Props {
+	project: ProjectView;
+	lang: Lang;
+}
+
+const { project: p, lang } = Astro.props;
+const zh = lang === 'zh';
+const uid = p.id.replace(/[^a-z0-9-]/g, '');
+
+// ---------- clips：一轮数据包里的片段（入选 / 被排除及原因） ----------
+const clipItems: { dur: string; hue: number; reason?: string }[] = [
+	{ dur: '0:07', hue: 24 },
+	{ dur: '0:11', hue: 200, reason: 'HAS_SUBTITLE' },
+	{ dur: '0:05', hue: 150 },
+	{ dur: '0:09', hue: 330 },
+	{ dur: '0:06', hue: 265, reason: 'DUPLICATE_OF' },
+	{ dur: '0:12', hue: 45 },
+];
+
+// ---------- search：Agentic 搜索的步骤和结果 ----------
+const searchSteps = zh ? ['意图', '规划', 'ReAct ×2', '评审'] : ['Intent', 'Plan', 'ReAct ×2', 'Critic'];
+const searchResults = [
+	{ hue: 340, score: '0.96' },
+	{ hue: 20, score: '0.93' },
+	{ hue: 190, score: '0.91' },
+	{ hue: 280, score: '0.88' },
+];
+
+type Point = [number, number];
+const toPath = (pts: Point[]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+function plot(fn: (x: number) => number, from: number, to: number, step = 4): string {
+	const pts: Point[] = [];
+	for (let x = from; x <= to + 0.001; x += step) pts.push([x, fn(x)]);
+	return toPath(pts);
+}
+
+// ---------- agent：两种车速下的信道自相关曲线 ----------
+const slowCurve = plot((x) => 30 - 22 * Math.cos((x / 200) * Math.PI * 1.15) * Math.exp(-x / 300), 0, 200);
+const fastCurve = plot((x) => 30 - 22 * Math.cos((x / 200) * Math.PI * 4.4) * Math.exp(-x / 110), 0, 200);
+
+// ---------- sequence：历史信道 + 预测 ----------
+const wave = (x: number) => 60 + 24 * Math.sin(x / 24) + 9 * Math.sin(x / 8.5 + 1.3);
+const historyPath = plot(wave, 0, 280);
+const truthPath = plot(wave, 280, 400);
+const predPath = plot((x) => wave(x) + 7 * Math.sin((x - 280) / 16) * ((x - 280) / 120), 280, 400);
+const tokenX = [38, 102, 166, 230];
+const attention = [0.28, 0.42, 0.62, 0.95];
+const predX = 346;
+const arcs = tokenX.map((x, i) => {
+	const peak = 4 + i * 6;
+	return { d: `M${x} 36 Q${(x + predX) / 2} ${2 * peak - 36} ${predX} 36`, opacity: attention[i] };
+});
+
+// ---------- coverage：城市街区 + 覆盖热力图 ----------
+function mulberry32(seed: number) {
+	return () => {
+		seed = (seed + 0x6d2b79f5) | 0;
+		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+const rand = mulberry32(11);
+const tx = { x: 172, y: 128 };
+const buildings: { x: number; y: number; w: number; h: number }[] = [];
+for (let y = -6; y < 280; ) {
+	const bh = 42 + rand() * 30;
+	for (let x = -6; x < 400; ) {
+		const bw = 48 + rand() * 50;
+		const cols = rand() > 0.45 ? 2 : 1;
+		const rows = rand() > 0.6 ? 2 : 1;
+		const gap = 3;
+		const cw = (bw - gap * (cols - 1)) / cols;
+		const ch = (bh - gap * (rows - 1)) / rows;
+		for (let r = 0; r < rows; r++) {
+			for (let c = 0; c < cols; c++) {
+				const b = { x: x + c * (cw + gap), y: y + r * (ch + gap), w: cw, h: ch };
+				const nearTx = tx.x > b.x - 16 && tx.x < b.x + b.w + 16 && tx.y > b.y - 16 && tx.y < b.y + b.h + 16;
+				if (!nearTx && rand() > 0.06) buildings.push(b);
+			}
+		}
+		x += bw + 10;
+	}
+	y += bh + 10;
+}
+---
+
+<div class:list={['art', `art--${p.image ? 'image' : p.art}`]} aria-hidden="true">
+	<div class="art-glow"></div>
+
+	{p.image && <img class="art-image" src={p.image} alt="" loading="lazy" decoding="async" />}
+
+	{
+		!p.image && p.art === 'clips' && (
+			<div class="clips glass">
+				<p class="clips-head">
+					<span class="clips-title">{zh ? '数据包 · 第 3 轮' : 'Pack · round 3'}</span>
+					<span class="clips-spec">4–12 s · ≥720p</span>
+				</p>
+				<div class="clips-grid">
+					{clipItems.map((c) => (
+						<div class:list={['clip', { 'clip-out': !!c.reason }]} style={`--h:${c.hue}`}>
+							{c.reason ? (
+								<span class="clip-reason">{c.reason}</span>
+							) : (
+								<>
+									<span class="clip-ok">
+										<Icon name="check" />
+									</span>
+									<span class="clip-dur">{c.dur}</span>
+								</>
+							)}
+						</div>
+					))}
+				</div>
+				<p class="clips-foot">
+					<span class="pill pill-in">
+						<Icon name="check" />
+						{zh ? '入选 13 段' : '13 selected'}
+					</span>
+					<span class="pill">{zh ? '排除 20 段 · 附原因' : '20 excluded · with reasons'}</span>
+				</p>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'search' && (
+			<div class="search glass">
+				<p class="search-bar">
+					<Icon name="search" />
+					<span>{zh ? '美国达人 · 护肤精华开箱 · 产品露出明显' : 'US creators · serum unboxing · product visible'}</span>
+				</p>
+				<ol class="search-steps">
+					{searchSteps.map((step, i) => (
+						<li>
+							<i>{i === searchSteps.length - 1 ? <Icon name="check" /> : i + 1}</i>
+							{step}
+						</li>
+					))}
+				</ol>
+				<div class="search-results">
+					{searchResults.map((r) => (
+						<div class="res" style={`--h:${r.hue}`}>
+							<span class="res-play" />
+							<span class="res-score">{r.score}</span>
+						</div>
+					))}
+				</div>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'research' && (
+			<div class="report glass">
+				<p class="report-head">
+					<span class="report-ticker">ACME</span>
+					<span class="report-title">{zh ? '研究报告 · 10-K' : 'Research note · 10-K'}</span>
+					<span class="report-tag">{zh ? '值得研究' : 'Worth a look'}</span>
+				</p>
+				<div class="val">
+					<div class="val-track">
+						<span class="val-range" />
+						<span class="val-price" />
+					</div>
+					<p class="val-legend">
+						<span>
+							<i class="k-price" />
+							{zh ? '股价' : 'Price'}
+						</span>
+						<span>
+							<i class="k-range" />
+							{zh ? '内在价值区间' : 'Intrinsic value'}
+						</span>
+					</p>
+				</div>
+				<ul class="cites">
+					<li>
+						<span class="cite-mark ok">
+							<Icon name="check" />
+						</span>
+						<span class="cite-lines">
+							<span />
+							<span class="w70" />
+						</span>
+						<span class="cite-src">10-K</span>
+					</li>
+					<li>
+						<span class="cite-mark near">≈</span>
+						<span class="cite-lines">
+							<span class="w80" />
+							<span class="w60" />
+						</span>
+						<span class="cite-src">10-Q</span>
+					</li>
+					<li>
+						<span class="cite-mark warn">
+							<Icon name="alert" />
+						</span>
+						<span class="cite-lines">
+							<span class="w70" />
+						</span>
+						<span class="cite-src">{zh ? '未核对' : 'Unverified'}</span>
+					</li>
+				</ul>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'agent' && (
+			<div class="chat glass">
+				<p class="bubble bubble-user">
+					{zh ? '对比 30 km/h 与 120 km/h 下的 CDL-C 信道' : 'Compare CDL-C channels at 30 vs 120 km/h'}
+				</p>
+				<p class="steps">
+					<span class="step">
+						<i />
+						{zh ? '检索 3GPP TR 38.901' : 'Searching 3GPP TR 38.901'}
+					</span>
+					<span class="step">
+						<i />
+						{zh ? 'Sionna 仿真 × 2' : 'Running Sionna × 2'}
+					</span>
+				</p>
+				<div class="bubble bubble-agent">
+					<svg class="chart" viewBox="0 0 200 60">
+						<line class="axis" x1="0" y1="30" x2="200" y2="30" />
+						<path class="c1" d={slowCurve} />
+						<path class="c2" d={fastCurve} />
+					</svg>
+					<p class="legend">
+						<span>
+							<i class="k1" />
+							30 km/h
+						</span>
+						<span>
+							<i class="k2" />
+							120 km/h
+						</span>
+					</p>
+				</div>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'sequence' && (
+			<div class="seq">
+				<svg class="tokens" viewBox="0 0 400 72">
+					<defs>
+						<linearGradient id={`tok-${uid}`} x1="0" y1="0" x2="1" y2="1">
+							<stop offset="0" stop-color="var(--a)" />
+							<stop offset="1" stop-color="var(--b)" />
+						</linearGradient>
+					</defs>
+					{arcs.map((arc) => (
+						<path class="arc" d={arc.d} style={`opacity:${arc.opacity}`} />
+					))}
+					{tokenX.map((x, i) => (
+						<g>
+							<rect class="tok" x={x - 27} y="38" width="54" height="30" rx="9" />
+							<text x={x} y="53">{`H[${i}]`}</text>
+						</g>
+					))}
+					<path class="seq-arrow" d="M268 53h22m-6-6 6 6-6 6" />
+					<rect x={predX - 30} y="38" width="60" height="30" rx="9" fill={`url(#tok-${uid})`} />
+					<text class="tok-pred" x={predX} y="53">
+						Ĥ[4]
+					</text>
+				</svg>
+				<div class="wave-card glass">
+					<svg class="waves" viewBox="0 0 400 120">
+						<defs>
+							<linearGradient id={`pred-${uid}`} x1="280" y1="0" x2="400" y2="0" gradientUnits="userSpaceOnUse">
+								<stop offset="0" stop-color="var(--a)" />
+								<stop offset="1" stop-color="var(--b)" />
+							</linearGradient>
+						</defs>
+						<line class="now" x1="280" y1="6" x2="280" y2="114" />
+						<path class="w-hist" d={historyPath} />
+						<path class="w-truth" d={truthPath} />
+						<path class="w-pred" d={predPath} stroke={`url(#pred-${uid})`} />
+					</svg>
+					<p class="legend">
+						<span>
+							<i class="k-hist" />
+							CSI
+						</span>
+						<span>
+							<i class="k-pred" />
+							{zh ? '预测' : 'Prediction'}
+						</span>
+					</p>
+				</div>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'bilingual' && (
+			<div class="sheets">
+				<div class="sheet sheet-back" />
+				<div class="sheet sheet-front">
+					<p class="bi-en" lang="en">
+						Every sentence deserves a careful reading.
+					</p>
+					<p class="bi-zh" lang="zh-CN">
+						每一个句子，都值得被认真读懂。
+					</p>
+					<p class="bi-note">
+						<span class="bi-tag">{zh ? '注' : 'Note'}</span>
+						<span class="bi-line" />
+					</p>
+					<p class="bi-en" lang="en">
+						Notes appear right where you need them.
+					</p>
+					<p class="bi-zh" lang="zh-CN">
+						注释，就出现在你需要它的地方。
+					</p>
+					<div class="bi-skeleton">
+						<span />
+						<span />
+					</div>
+				</div>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'document' && (
+			<div class="docs">
+				<div class="doc doc-back">
+					<div class="doc-side">
+						<span class="doc-avatar" />
+						<span />
+						<span />
+						<span class="w60" />
+						<span class="gap" />
+						<span />
+						<span class="w60" />
+					</div>
+					<div class="doc-main">
+						<span class="doc-h" />
+						<span class="line" />
+						<span class="line" />
+						<span class="line w70" />
+						<span class="doc-h" />
+						<span class="line" />
+						<span class="line w80" />
+						<span class="line" />
+						<span class="line w60" />
+					</div>
+				</div>
+				<div class="doc doc-front">
+					<div class="doc-head">
+						<span class="doc-name" />
+						<span class="doc-photo" />
+					</div>
+					<span class="line w60" />
+					<span class="doc-rule" />
+					<span class="doc-h" />
+					<span class="line" />
+					<span class="line w80" />
+					<span class="line" />
+					<span class="doc-h" />
+					<span class="line" />
+					<span class="line w70" />
+					<span class="doc-h" />
+					<span class="chips">
+						<i />
+						<i />
+						<i />
+					</span>
+				</div>
+				<p class="pdf-chip glass">
+					<Icon name="doc" />
+					A4 · PDF
+				</p>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'coverage' && (
+			<div class="map">
+				<div class="map-frame">
+					<svg class="map-svg" viewBox="0 0 400 280">
+						<defs>
+							<radialGradient id={`heat-${uid}`} cx={tx.x} cy={tx.y} r="270" gradientUnits="userSpaceOnUse">
+								<stop offset="0" stop-color="#ff3b30" />
+								<stop offset="0.12" stop-color="#ff9500" />
+								<stop offset="0.3" stop-color="#ffcc00" />
+								<stop offset="0.5" stop-color="#34c759" />
+								<stop offset="0.72" stop-color="#32ade6" />
+								<stop offset="1" stop-color="#0a84ff" stop-opacity="0.55" />
+							</radialGradient>
+						</defs>
+						<rect class="map-base" width="400" height="280" />
+						<rect width="400" height="280" fill={`url(#heat-${uid})`} />
+						{buildings.map((b) => (
+							<rect
+								class="bld"
+								x={b.x.toFixed(1)}
+								y={b.y.toFixed(1)}
+								width={b.w.toFixed(1)}
+								height={b.h.toFixed(1)}
+								rx="2"
+							/>
+						))}
+						<g transform={`translate(${tx.x} ${tx.y})`}>
+							<circle class="tx-pulse" r="9" />
+							<circle class="tx-pulse tx-pulse-2" r="9" />
+							<circle r="7" fill="#fff" />
+							<circle r="3.6" fill="#1d1d1f" />
+						</g>
+					</svg>
+				</div>
+				<p class="map-chip glass">
+					<Icon name="signal" />
+					Sionna RT
+				</p>
+				<p class="map-chip map-legend glass">
+					−120
+					<i />
+					−60 dBm
+				</p>
+			</div>
+		)
+	}
+
+	{
+		!p.image && p.art === 'generic' && (
+			<div class="generic glass">
+				<Icon name={p.icon} />
+			</div>
+		)
+	}
+</div>
+
+<style>
+	.art {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		container-type: inline-size;
+		isolation: isolate;
+		display: grid;
+		place-items: center;
+		line-height: 1.35;
+		letter-spacing: 0;
+		text-align: left;
+		user-select: none;
+	}
+
+	.art-glow {
+		position: absolute;
+		inset: 12% 8%;
+		z-index: -1;
+		background:
+			radial-gradient(closest-side at 36% 46%, var(--a), transparent),
+			radial-gradient(closest-side at 66% 58%, var(--b), transparent);
+		filter: blur(30px);
+		opacity: 0.34;
+	}
+
+	:global([data-theme='dark']) .art-glow {
+		opacity: 0.3;
+	}
+
+	.glass {
+		background: var(--glass-bg);
+		border: 1px solid var(--glass-line);
+		box-shadow: var(--glass-shadow);
+		-webkit-backdrop-filter: blur(18px) saturate(1.6);
+		backdrop-filter: blur(18px) saturate(1.6);
+	}
+
+	p {
+		margin: 0;
+	}
+
+	.art-image {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: 4cqi;
+		box-shadow: var(--glass-shadow);
+	}
+
+	.legend {
+		display: flex;
+		gap: 3cqi;
+		margin-top: 1.4cqi;
+		font-size: 2.1cqi;
+		color: var(--text-2);
+	}
+
+	.legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: 1cqi;
+	}
+
+	.legend i {
+		width: 2.6cqi;
+		height: 0.6cqi;
+		border-radius: 1cqi;
+	}
+
+	/* ---------- clips ---------- */
+	.clips {
+		width: 82%;
+		padding: 3.6cqi;
+		border-radius: 4.5cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 2.4cqi;
+		font-size: 2.3cqi;
+	}
+
+	.clips-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 2cqi;
+	}
+
+	.clips-title {
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.clips-spec {
+		font-family: var(--font-mono);
+		font-size: 1.9cqi;
+		color: var(--text-2);
+	}
+
+	.clips-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.8cqi;
+	}
+
+	.clip {
+		position: relative;
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		border-radius: 1.8cqi;
+		background:
+			radial-gradient(55% 45% at 30% 28%, hsl(var(--h) 95% 88% / 0.85), transparent 70%),
+			linear-gradient(transparent 64%, hsl(var(--h) 45% 24% / 0.45) 64%),
+			linear-gradient(140deg, hsl(var(--h) 75% 64%), hsl(calc(var(--h) + 36) 62% 44%));
+	}
+
+	.clip-out {
+		background: linear-gradient(140deg, #b4b4b9, #85858a);
+	}
+
+	:global([data-theme='dark']) .clip-out {
+		background: linear-gradient(140deg, #4a4a4e, #2c2c2e);
+	}
+
+	.clip-ok {
+		position: absolute;
+		top: 1cqi;
+		right: 1cqi;
+		display: grid;
+		place-items: center;
+		width: 3.2cqi;
+		height: 3.2cqi;
+		border-radius: 50%;
+		background: #30d158;
+		color: #fff;
+	}
+
+	.clip-ok :global(.icon),
+	.search-steps i :global(.icon) {
+		width: 2.1cqi;
+		height: 2.1cqi;
+		stroke-width: 3;
+	}
+
+	.clip-dur,
+	.res-score {
+		position: absolute;
+		bottom: 1cqi;
+		padding: 0.25cqi 0.9cqi;
+		border-radius: 0.8cqi;
+		background: rgba(0, 0, 0, 0.5);
+		color: #fff;
+		font-family: var(--font-mono);
+		font-size: 1.6cqi;
+	}
+
+	.clip-dur {
+		right: 1cqi;
+	}
+
+	.clip-reason {
+		position: absolute;
+		left: 1cqi;
+		bottom: 1cqi;
+		padding: 0.35cqi 1cqi;
+		border-radius: 99px;
+		background: #ff3b30;
+		color: #fff;
+		font-family: var(--font-mono);
+		font-size: 1.45cqi;
+		font-weight: 600;
+	}
+
+	.clips-foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.4cqi;
+	}
+
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.8cqi;
+		padding: 1cqi 2cqi;
+		border-radius: 99px;
+		background: var(--chip-bg);
+		color: var(--text-2);
+		font-size: 2cqi;
+	}
+
+	.pill-in {
+		color: #1d8a3c;
+		background: rgba(48, 209, 88, 0.14);
+	}
+
+	:global([data-theme='dark']) .pill-in {
+		color: #4cd964;
+	}
+
+	.pill :global(.icon) {
+		width: 2.2cqi;
+		height: 2.2cqi;
+		stroke-width: 2.6;
+	}
+
+	/* ---------- search ---------- */
+	.search {
+		width: 84%;
+		padding: 3.4cqi;
+		border-radius: 4.5cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 2.6cqi;
+		font-size: 2.3cqi;
+	}
+
+	.search-bar {
+		display: flex;
+		align-items: center;
+		gap: 1.6cqi;
+		padding: 1.8cqi 2.6cqi;
+		border-radius: 99px;
+		background: var(--bubble-bg);
+		box-shadow: inset 0 0 0 1px var(--hairline);
+		color: var(--text);
+	}
+
+	.search-bar :global(.icon) {
+		width: 2.8cqi;
+		height: 2.8cqi;
+		color: var(--text-2);
+	}
+
+	.search-bar span {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.search-steps {
+		display: flex;
+		align-items: center;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 2cqi;
+		color: var(--text-2);
+	}
+
+	.search-steps li {
+		display: inline-flex;
+		align-items: center;
+		gap: 1cqi;
+		white-space: nowrap;
+	}
+
+	.search-steps li + li::before {
+		content: '';
+		width: 3cqi;
+		height: 1px;
+		margin: 0 1.4cqi;
+		background: var(--hairline);
+	}
+
+	.search-steps i {
+		display: grid;
+		place-items: center;
+		width: 3.2cqi;
+		height: 3.2cqi;
+		border-radius: 50%;
+		background: linear-gradient(135deg, var(--a), var(--b));
+		color: #fff;
+		font-size: 1.7cqi;
+		font-style: normal;
+		font-weight: 600;
+	}
+
+	.search-results {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 1.8cqi;
+	}
+
+	.res {
+		position: relative;
+		aspect-ratio: 9 / 13;
+		overflow: hidden;
+		border-radius: 2cqi;
+		background:
+			radial-gradient(50% 32% at 50% 36%, hsl(var(--h) 90% 88% / 0.9), transparent 72%),
+			linear-gradient(170deg, hsl(var(--h) 70% 66%), hsl(calc(var(--h) + 30) 58% 40%));
+	}
+
+	.res-play {
+		position: absolute;
+		left: 52%;
+		top: 36%;
+		translate: -50% -50%;
+		border-left: 2.6cqi solid rgba(255, 255, 255, 0.92);
+		border-top: 1.6cqi solid transparent;
+		border-bottom: 1.6cqi solid transparent;
+	}
+
+	.res-score {
+		left: 1cqi;
+	}
+
+	/* ---------- research ---------- */
+	.report {
+		width: 80%;
+		padding: 3.8cqi;
+		border-radius: 4.5cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 3.2cqi;
+		font-size: 2.3cqi;
+	}
+
+	.report-head {
+		display: flex;
+		align-items: center;
+		gap: 1.6cqi;
+	}
+
+	.report-ticker {
+		padding: 0.6cqi 1.4cqi;
+		border-radius: 1.2cqi;
+		background: var(--text);
+		color: var(--bg);
+		font-family: var(--font-mono);
+		font-size: 2cqi;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	.report-title {
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.report-tag {
+		margin-left: auto;
+		padding: 0.6cqi 1.6cqi;
+		border-radius: 99px;
+		font-size: 1.9cqi;
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--ink);
+		background: color-mix(in srgb, var(--a) 16%, transparent);
+	}
+
+	:global([data-theme='dark']) .report-tag {
+		color: var(--ink-dark);
+	}
+
+	.val-track {
+		position: relative;
+		height: 1.6cqi;
+		border-radius: 99px;
+		background: var(--chip-bg);
+	}
+
+	.val-range {
+		position: absolute;
+		inset: 0 12% 0 52%;
+		border-radius: 99px;
+		background: linear-gradient(90deg, var(--a), var(--b));
+		opacity: 0.85;
+	}
+
+	.val-price {
+		position: absolute;
+		top: 50%;
+		left: 34%;
+		width: 3.4cqi;
+		height: 3.4cqi;
+		translate: -50% -50%;
+		border: 0.7cqi solid var(--text);
+		border-radius: 50%;
+		background: var(--bg);
+	}
+
+	.val-legend {
+		display: flex;
+		gap: 3cqi;
+		margin-top: 1.8cqi;
+		font-size: 1.9cqi;
+		color: var(--text-2);
+	}
+
+	.val-legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.9cqi;
+	}
+
+	.k-price {
+		width: 1.8cqi;
+		height: 1.8cqi;
+		border: 0.5cqi solid var(--text);
+		border-radius: 50%;
+	}
+
+	.k-range {
+		width: 3cqi;
+		height: 1cqi;
+		border-radius: 99px;
+		background: linear-gradient(90deg, var(--a), var(--b));
+	}
+
+	.cites {
+		display: grid;
+		gap: 1.8cqi;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.cites li {
+		display: flex;
+		align-items: center;
+		gap: 1.8cqi;
+	}
+
+	.cite-mark {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 3.4cqi;
+		height: 3.4cqi;
+		border-radius: 50%;
+		color: #fff;
+		font-size: 2.2cqi;
+		font-weight: 700;
+	}
+
+	.cite-mark :global(.icon) {
+		width: 2.1cqi;
+		height: 2.1cqi;
+		stroke-width: 2.8;
+	}
+
+	.cite-mark.ok {
+		background: #30d158;
+	}
+
+	.cite-mark.near {
+		background: #ff9f0a;
+	}
+
+	.cite-mark.warn {
+		background: #ff6b35;
+	}
+
+	.cite-lines {
+		flex: 1;
+		display: grid;
+		gap: 1cqi;
+	}
+
+	.cite-lines span {
+		height: 0.9cqi;
+		border-radius: 1cqi;
+		background: var(--chip-bg);
+	}
+
+	.cite-src {
+		flex: none;
+		padding: 0.4cqi 1.2cqi;
+		border-radius: 0.9cqi;
+		box-shadow: inset 0 0 0 1px var(--hairline);
+		font-family: var(--font-mono);
+		font-size: 1.7cqi;
+		color: var(--text-2);
+	}
+
+	/* ---------- agent ---------- */
+	.chat {
+		width: 80%;
+		padding: 4cqi;
+		border-radius: 5cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 2.2cqi;
+		font-size: 2.55cqi;
+	}
+
+	.bubble {
+		padding: 2.2cqi 3cqi;
+		border-radius: 3.4cqi;
+		line-height: 1.38;
+	}
+
+	.bubble-user {
+		align-self: flex-end;
+		max-width: 82%;
+		color: #fff;
+		background: linear-gradient(135deg, var(--a), var(--b));
+		border-bottom-right-radius: 1cqi;
+	}
+
+	.steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.4cqi;
+	}
+
+	.step {
+		display: inline-flex;
+		align-items: center;
+		gap: 1.2cqi;
+		padding: 1.1cqi 2.2cqi;
+		border-radius: 99px;
+		background: var(--chip-bg);
+		color: var(--text-2);
+		font-size: 2.15cqi;
+	}
+
+	.step i {
+		width: 1.3cqi;
+		height: 1.3cqi;
+		border-radius: 50%;
+		background: #30d158;
+		box-shadow: 0 0 0 0.7cqi rgba(48, 209, 88, 0.22);
+	}
+
+	.bubble-agent {
+		background: var(--bubble-bg);
+		border-bottom-left-radius: 1cqi;
+	}
+
+	.chart {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.chart path {
+		fill: none;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.chart .c1 {
+		stroke: var(--a);
+	}
+
+	.chart .c2 {
+		stroke: var(--b);
+	}
+
+	.chart .axis {
+		stroke: var(--hairline);
+		stroke-dasharray: 3 4;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.k1 {
+		background: var(--a);
+	}
+
+	.k2 {
+		background: var(--b);
+	}
+
+	/* ---------- sequence ---------- */
+	.seq {
+		width: 84%;
+		display: flex;
+		flex-direction: column;
+		gap: 3.4cqi;
+	}
+
+	.tokens {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.tokens text {
+		font-family: var(--font-mono);
+		font-size: 13px;
+		fill: var(--text);
+		text-anchor: middle;
+		dominant-baseline: central;
+	}
+
+	.tokens .tok-pred {
+		fill: #fff;
+		font-weight: 600;
+	}
+
+	.tok {
+		fill: var(--bubble-bg);
+		stroke: var(--hairline);
+		vector-effect: non-scaling-stroke;
+	}
+
+	.arc {
+		fill: none;
+		stroke: var(--a);
+		stroke-width: 1.6;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.seq-arrow {
+		fill: none;
+		stroke: var(--text-3);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.wave-card {
+		padding: 3.4cqi 3.6cqi 3cqi;
+		border-radius: 4.5cqi;
+	}
+
+	.waves {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.waves path {
+		fill: none;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.w-hist {
+		stroke: var(--text);
+		opacity: 0.7;
+	}
+
+	.w-truth {
+		stroke: var(--text-3);
+		stroke-dasharray: 4 5;
+		opacity: 0.6;
+	}
+
+	.now {
+		stroke: var(--hairline);
+		stroke-dasharray: 2 4;
+		vector-effect: non-scaling-stroke;
+	}
+
+	.k-hist {
+		background: var(--text);
+		opacity: 0.7;
+	}
+
+	.k-pred {
+		background: linear-gradient(90deg, var(--a), var(--b));
+	}
+
+	/* ---------- bilingual ---------- */
+	.sheets {
+		position: relative;
+		width: 56%;
+		aspect-ratio: 3 / 3.7;
+	}
+
+	.sheet {
+		position: absolute;
+		inset: 0;
+		border-radius: 2.6cqi;
+		background: var(--paper);
+		box-shadow: var(--glass-shadow);
+	}
+
+	.sheet-back {
+		rotate: 6deg;
+		translate: 8% 2%;
+		opacity: 0.75;
+	}
+
+	.sheet-front {
+		rotate: -2.5deg;
+		padding: 6cqi 5.4cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 1.2cqi;
+	}
+
+	.bi-en {
+		font-family: var(--font-serif);
+		font-size: 2.75cqi;
+		line-height: 1.4;
+		color: var(--text);
+	}
+
+	.bi-zh {
+		margin-bottom: 1.8cqi;
+		font-family: 'CJK Punct', var(--font-sans);
+		font-size: 2.3cqi;
+		line-height: 1.6;
+		color: var(--text-2);
+	}
+
+	.bi-note {
+		display: flex;
+		align-items: center;
+		gap: 1.6cqi;
+		margin: -0.6cqi 0 2cqi;
+	}
+
+	.bi-tag {
+		padding: 0.5cqi 1.6cqi;
+		border-radius: 99px;
+		font-size: 1.9cqi;
+		font-weight: 600;
+		color: var(--ink);
+		background: color-mix(in srgb, var(--a) 16%, transparent);
+	}
+
+	:global([data-theme='dark']) .bi-tag {
+		color: var(--ink-dark);
+	}
+
+	.bi-line {
+		flex: 1;
+		height: 0.9cqi;
+		border-radius: 1cqi;
+		background: var(--chip-bg);
+	}
+
+	.bi-skeleton {
+		margin-top: auto;
+		display: grid;
+		gap: 1.4cqi;
+	}
+
+	.bi-skeleton span {
+		height: 1cqi;
+		border-radius: 1cqi;
+		background: var(--chip-bg);
+	}
+
+	.bi-skeleton span:last-child {
+		width: 62%;
+	}
+
+	/* ---------- document ---------- */
+	.docs {
+		position: relative;
+		width: 80%;
+		aspect-ratio: 1.35;
+	}
+
+	.doc {
+		position: absolute;
+		top: 2%;
+		width: 46%;
+		aspect-ratio: 1 / 1.414;
+		overflow: hidden;
+		display: flex;
+		border-radius: 1.6cqi;
+		background: #ffffff;
+		box-shadow: var(--glass-shadow);
+	}
+
+	:global([data-theme='dark']) .doc {
+		background: #e8e8ed;
+	}
+
+	.doc-back {
+		left: 4%;
+		rotate: -8deg;
+	}
+
+	.doc-front {
+		right: 4%;
+		rotate: 5deg;
+		flex-direction: column;
+		gap: 1.1cqi;
+		padding: 3.4cqi 3cqi;
+	}
+
+	.doc-side {
+		width: 34%;
+		padding: 3cqi 2cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 1.1cqi;
+		background: linear-gradient(180deg, var(--a), var(--b));
+	}
+
+	.doc-side span {
+		height: 0.75cqi;
+		border-radius: 1cqi;
+		background: rgba(255, 255, 255, 0.55);
+	}
+
+	.doc-side .doc-avatar {
+		width: 7cqi;
+		height: 7cqi;
+		margin: 0 auto 1.4cqi;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.85);
+	}
+
+	.doc-side .gap {
+		height: 1.5cqi;
+		background: none;
+	}
+
+	.doc-main {
+		flex: 1;
+		padding: 3cqi 2.4cqi;
+		display: flex;
+		flex-direction: column;
+		gap: 1.1cqi;
+	}
+
+	.line {
+		height: 0.75cqi;
+		border-radius: 1cqi;
+		background: #d9dbe1;
+	}
+
+	.w60 {
+		width: 60%;
+	}
+
+	.w70 {
+		width: 70%;
+	}
+
+	.w80 {
+		width: 80%;
+	}
+
+	.doc-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.doc-name {
+		width: 48%;
+		height: 2.2cqi;
+		border-radius: 1cqi;
+		background: #1d1d1f;
+	}
+
+	.doc-photo {
+		width: 6.5cqi;
+		height: 8cqi;
+		border-radius: 0.8cqi;
+		background: #dfe2e8;
+	}
+
+	.doc-rule {
+		height: 0.45cqi;
+		margin: 0.4cqi 0 0.6cqi;
+		border-radius: 1cqi;
+		background: var(--a);
+	}
+
+	.doc-h {
+		width: 32%;
+		height: 1.2cqi;
+		margin-top: 1cqi;
+		border-radius: 1cqi;
+		background: var(--a);
+		opacity: 0.85;
+	}
+
+	.chips {
+		display: flex;
+		gap: 1cqi;
+	}
+
+	.chips i {
+		width: 7cqi;
+		height: 2.2cqi;
+		border-radius: 99px;
+		background: color-mix(in srgb, var(--a) 18%, #fff);
+	}
+
+	.pdf-chip {
+		position: absolute;
+		right: -2%;
+		bottom: -4%;
+		display: inline-flex;
+		align-items: center;
+		gap: 1.2cqi;
+		padding: 1.4cqi 2.8cqi;
+		border-radius: 99px;
+		font-size: 2.3cqi;
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.pdf-chip :global(.icon) {
+		width: 2.8cqi;
+		height: 2.8cqi;
+		color: var(--ink);
+	}
+
+	:global([data-theme='dark']) .pdf-chip :global(.icon) {
+		color: var(--ink-dark);
+	}
+
+	/* ---------- coverage ---------- */
+	.map {
+		position: relative;
+		width: 88%;
+	}
+
+	.map-frame {
+		overflow: hidden;
+		border-radius: 4cqi;
+		box-shadow: var(--glass-shadow);
+	}
+
+	.map-svg {
+		width: 100%;
+		height: auto;
+	}
+
+	.map-base {
+		fill: var(--map-bg);
+	}
+
+	.bld {
+		fill: var(--map-building);
+	}
+
+	.tx-pulse {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 1.5;
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: tx-pulse 2.6s var(--ease-out) infinite;
+	}
+
+	.tx-pulse-2 {
+		animation-delay: -1.3s;
+	}
+
+	@keyframes tx-pulse {
+		from {
+			transform: scale(0.7);
+			opacity: 0.95;
+		}
+		to {
+			transform: scale(3.4);
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.tx-pulse {
+			animation: none;
+			opacity: 0.6;
+		}
+	}
+
+	.map-chip {
+		position: absolute;
+		top: 3cqi;
+		left: 3cqi;
+		display: inline-flex;
+		align-items: center;
+		gap: 1.2cqi;
+		padding: 1.2cqi 2.4cqi;
+		border-radius: 99px;
+		font-size: 2.2cqi;
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.map-chip :global(.icon) {
+		width: 2.8cqi;
+		height: 2.8cqi;
+	}
+
+	.map-legend {
+		top: auto;
+		left: auto;
+		right: 3cqi;
+		bottom: 3cqi;
+		font-weight: 500;
+		color: var(--text-2);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.map-legend i {
+		width: 11cqi;
+		height: 1.1cqi;
+		border-radius: 1cqi;
+		background: linear-gradient(90deg, #0a84ff, #32ade6, #34c759, #ffcc00, #ff9500, #ff3b30);
+	}
+
+	/* ---------- generic ---------- */
+	.generic {
+		width: 38%;
+		aspect-ratio: 1;
+		display: grid;
+		place-items: center;
+		border-radius: 9cqi;
+	}
+
+	.generic :global(.icon) {
+		width: 42%;
+		height: 42%;
+		color: var(--ink);
+	}
+
+	:global([data-theme='dark']) .generic :global(.icon) {
+		color: var(--ink-dark);
+	}
+</style>

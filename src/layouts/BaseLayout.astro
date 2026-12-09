@@ -1,0 +1,129 @@
+---
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import Footer from '../components/Footer.astro';
+import Nav from '../components/Nav.astro';
+import { profile, settings } from '../data/site';
+import { useTranslations } from '../i18n/ui';
+import { htmlLang, localizePath, otherLang, stripLang, type Lang } from '../i18n/utils';
+
+interface Props {
+	lang: Lang;
+	/** 页面标题（不含网站名）；首页留空 */
+	title?: string;
+	description?: string;
+	/** 另一种语言版本的路径，默认按当前路径自动生成 */
+	alternatePath?: string;
+	/** 规范链接路径：显示另一种语言的文章时，指向原文 */
+	canonicalPath?: string;
+	ogType?: 'website' | 'article';
+	noindex?: boolean;
+}
+
+const { lang, title, description, alternatePath, canonicalPath, ogType = 'website', noindex = false } = Astro.props;
+
+const t = useTranslations(lang);
+const site = Astro.site ?? new URL('https://freadchips.github.io');
+const pathname = Astro.url.pathname;
+const basePath = stripLang(pathname);
+const altPath = alternatePath ?? localizePath(basePath, otherLang(lang));
+
+const fullTitle = title ? `${title} · ${profile.name}` : `${profile.name} · ${profile.role[lang]}`;
+const desc = description ?? t('site.description');
+const canonical = new URL(canonicalPath ?? pathname, site);
+const zhUrl = new URL(localizePath(basePath, 'zh'), site);
+const enUrl = new URL(localizePath(basePath, 'en'), site);
+const ogImage = new URL(profile.avatar, site);
+const autoDetect = settings.autoDetectLanguage && pathname === '/';
+---
+
+<!doctype html>
+<html lang={htmlLang[lang]}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script is:inline>
+			// 在页面绘制前确定深浅色，避免闪烁
+			(function () {
+				var d = document.documentElement;
+				d.classList.add('js');
+				setTimeout(function () {
+					if (!d.classList.contains('reveal-ready')) d.classList.add('no-reveal');
+				}, 2500);
+				var theme = null;
+				try {
+					theme = localStorage.getItem('theme');
+				} catch (e) {}
+				if (theme !== 'light' && theme !== 'dark') {
+					theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+				}
+				d.dataset.theme = theme;
+			})();
+		</script>
+		{
+			autoDetect && (
+				<script is:inline>
+					// 首次访问首页：浏览器语言不是中文时跳到英文版；手动选过语言则按选择来
+					(function () {
+						try {
+							var saved = localStorage.getItem('lang');
+							var langs = navigator.languages || [navigator.language];
+							var prefersZh = langs.some(function (l) { return /^zh/i.test(l); });
+							var isBot = /bot|crawl|spider|slurp|lighthouse/i.test(navigator.userAgent);
+							if (saved === 'en' || (!saved && !prefersZh && !isBot)) location.replace('/en/');
+						} catch (e) {}
+					})();
+				</script>
+			)
+		}
+
+		<title>{fullTitle}</title>
+		<meta name="description" content={desc} />
+		<link rel="canonical" href={canonical} />
+		{
+			!canonicalPath && !noindex && (
+				<>
+					<link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+					<link rel="alternate" hreflang="en" href={enUrl} />
+					<link rel="alternate" hreflang="x-default" href={zhUrl} />
+				</>
+			)
+		}
+		{noindex && <meta name="robots" content="noindex" />}
+
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="sitemap" href="/sitemap-index.xml" />
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title={`${profile.name} · ${t('blog.title')}`}
+			href={new URL(localizePath('/rss.xml', lang), site)}
+		/>
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+		<meta name="generator" content={Astro.generator} />
+
+		<meta property="og:type" content={ogType} />
+		<meta property="og:site_name" content={profile.name} />
+		<meta property="og:title" content={fullTitle} />
+		<meta property="og:description" content={desc} />
+		<meta property="og:url" content={canonical} />
+		<meta property="og:image" content={ogImage} />
+		<meta property="og:locale" content={lang === 'zh' ? 'zh_CN' : 'en_US'} />
+		<meta name="twitter:card" content="summary" />
+
+		<Font cssVariable="--font-inter" preload />
+		<slot name="head" />
+	</head>
+	<body>
+		<a class="skip-link" href="#main">{t('nav.skip')}</a>
+		<Nav lang={lang} altPath={altPath} />
+		<main id="main">
+			<slot />
+		</main>
+		<Footer lang={lang} altPath={altPath} />
+		<script>
+			import '../scripts/main';
+		</script>
+	</body>
+</html>

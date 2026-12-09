@@ -1,0 +1,12 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { getPostPaths } from '../../../lib/blog';
+import PostView from '../../../views/PostView.astro';
+
+export const getStaticPaths = () => getPostPaths('en');
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { entry, newer, older } = Astro.props;
+---
+
+<PostView lang="en" entry={entry} newer={newer} older={older} />

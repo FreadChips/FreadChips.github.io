@@ -1,0 +1,164 @@
+---
+/** 项目页的详细条目：左右交替排列 */
+import Icon from './Icon.astro';
+import ProjectArt from './ProjectArt.astro';
+import { useTranslations } from '../i18n/ui';
+import { formatDate, type Lang } from '../i18n/utils';
+import { accentStyle, languageColor, type ProjectView } from '../lib/projects';
+
+interface Props {
+	project: ProjectView;
+	lang: Lang;
+	reverse?: boolean;
+}
+
+const { project: p, lang, reverse = false } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<article class:list={['prow', { 'prow-reverse': reverse }]} id={p.id} style={accentStyle(p.accent)}>
+	<div class="prow-art" data-reveal>
+		<ProjectArt project={p} lang={lang} />
+	</div>
+	<div class="prow-info" data-reveal style="--d: 1">
+		<p class="prow-eyebrow">{p.eyebrow}</p>
+		<h2 class="prow-title">{p.name}</h2>
+		<p class="prow-tagline">{p.tagline}</p>
+		<p class="prow-desc">{p.description}</p>
+		<ul class="tags" role="list">
+			{p.tags.map((tag) => <li>{tag}</li>)}
+		</ul>
+		{
+			(p.language || p.pushedAt) && (
+				<p class="prow-meta">
+					{p.language && (
+						<span>
+							<i class="lang-dot" style={`--c:${languageColor(p.language)}`} />
+							{p.language}
+						</span>
+					)}
+					{p.pushedAt && (
+						<span>
+							{t('project.updated')} {formatDate(new Date(p.pushedAt), lang, 'short')}
+						</span>
+					)}
+				</p>
+			)
+		}
+		<p class="prow-links">
+			{
+				p.demo ? (
+					<>
+						<a class="btn btn-sm" href={p.demo} target="_blank" rel="noopener">
+							{t('project.demo')}
+						</a>
+						<a class="link-more" href={p.url} target="_blank" rel="noopener">
+							GitHub
+							<Icon name="external" />
+						</a>
+					</>
+				) : (
+					<a class="btn btn-sm" href={p.url} target="_blank" rel="noopener">
+						<Icon name="github" />
+						{t('project.source')}
+					</a>
+				)
+			}
+		</p>
+	</div>
+</article>
+
+<style>
+	.prow {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(32px, 6vw, 96px);
+		padding-block: clamp(56px, 8vw, 112px);
+		scroll-margin-top: var(--nav-h);
+	}
+
+	.prow + .prow {
+		border-top: 1px solid var(--hairline);
+	}
+
+	.prow-reverse .prow-art {
+		order: 2;
+	}
+
+	.prow-art {
+		padding: clamp(16px, 3vw, 40px);
+		border-radius: var(--radius-lg);
+		background: var(--tile);
+	}
+
+	.prow-eyebrow {
+		font-size: 14px;
+		font-weight: 600;
+		letter-spacing: 0;
+		color: var(--ink);
+	}
+
+	:global([data-theme='dark']) .prow-eyebrow {
+		color: var(--ink-dark);
+	}
+
+	.prow-title {
+		margin-top: 8px;
+		font-size: clamp(34px, 4.4vw, 56px);
+		line-height: 1.06;
+		font-weight: 700;
+		letter-spacing: var(--tracking-display);
+	}
+
+	.prow-tagline {
+		margin-top: 14px;
+		font-size: clamp(19px, 1.9vw, 23px);
+		line-height: 1.4;
+		font-weight: 600;
+		letter-spacing: var(--tracking-head);
+	}
+
+	.prow-desc {
+		margin-top: 14px;
+		color: var(--text-2);
+	}
+
+	.tags {
+		margin-top: 22px;
+	}
+
+	.prow-meta {
+		margin-top: 20px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 20px;
+		font-size: 14px;
+		color: var(--text-3);
+		letter-spacing: 0;
+	}
+
+	.prow-meta span {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.prow-links {
+		margin-top: 28px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 24px;
+	}
+
+	@media (max-width: 834px) {
+		.prow {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.prow-reverse .prow-art {
+			order: 0;
+		}
+	}
+</style>

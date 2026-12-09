@@ -1,0 +1,325 @@
+---
+import Icon from './Icon.astro';
+import { profile } from '../data/site';
+import { useTranslations } from '../i18n/ui';
+import { htmlLang, localizePath, otherLang, stripLang, type Lang } from '../i18n/utils';
+
+interface Props {
+	lang: Lang;
+	/** 另一种语言版本的路径 */
+	altPath: string;
+}
+
+const { lang, altPath } = Astro.props;
+const t = useTranslations(lang);
+const alt = otherLang(lang);
+const current = stripLang(Astro.url.pathname);
+
+const items = [
+	{ path: '/projects/', label: t('nav.projects') },
+	{ path: '/blog/', label: t('nav.blog') },
+	{ path: '/about/', label: t('nav.about') },
+];
+const isActive = (path: string) => current.startsWith(path);
+---
+
+<header class="nav" data-nav>
+	<nav class="nav-bar" aria-label={t('nav.main')}>
+		<a class="nav-brand" href={localizePath('/', lang)}>{profile.name}</a>
+
+		<ul class="nav-links" role="list">
+			{
+				items.map((item) => (
+					<li>
+						<a href={localizePath(item.path, lang)} aria-current={isActive(item.path) ? 'page' : undefined}>
+							{item.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+
+		<div class="nav-actions">
+			<a
+				class="nav-pill"
+				href={altPath}
+				hreflang={htmlLang[alt]}
+				data-lang-switch={alt}
+				title={t('nav.switchLang')}
+				aria-label={t('nav.switchLang')}
+			>
+				<Icon name="globe" />
+				<span lang={htmlLang[alt]}>{alt === 'en' ? 'EN' : '中文'}</span>
+			</a>
+			<button class="nav-icon" type="button" data-theme-toggle aria-label={t('nav.theme')} title={t('nav.theme')}>
+				<Icon name="moon" class="i-moon" />
+				<Icon name="sun" class="i-sun" />
+			</button>
+			<button
+				class="nav-icon nav-burger"
+				type="button"
+				data-menu-toggle
+				aria-expanded="false"
+				aria-controls="nav-menu"
+				aria-label={t('nav.menu')}
+			>
+				<span class="burger" aria-hidden="true"><span></span><span></span></span>
+			</button>
+		</div>
+	</nav>
+
+	<div class="nav-menu" id="nav-menu" data-menu inert>
+		<ul role="list">
+			<li style="--i: 0">
+				<a href={localizePath('/', lang)}>{lang === 'zh' ? '首页' : 'Home'}</a>
+			</li>
+			{
+				items.map((item, i) => (
+					<li style={`--i: ${i + 1}`}>
+						<a href={localizePath(item.path, lang)} aria-current={isActive(item.path) ? 'page' : undefined}>
+							{item.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</header>
+
+<style>
+	.nav {
+		position: sticky;
+		top: 0;
+		z-index: 100;
+		height: var(--nav-h);
+		/* 注意：不要给导航栏设置 view-transition-name，否则毛玻璃模糊会失效 */
+	}
+
+	/* 毛玻璃背景放在伪元素上，避免 backdrop-filter 影响移动端菜单的定位 */
+	.nav::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: var(--nav-bg);
+		-webkit-backdrop-filter: saturate(180%) blur(20px);
+		backdrop-filter: saturate(180%) blur(20px);
+		border-bottom: 1px solid transparent;
+		transition:
+			border-color 0.3s var(--ease),
+			background-color 0.3s var(--ease);
+	}
+
+	.nav[data-scrolled]::before {
+		border-bottom-color: var(--hairline);
+	}
+
+	.nav[data-menu-open]::before {
+		background: var(--bg);
+		border-bottom-color: transparent;
+	}
+
+	.nav-bar {
+		height: 100%;
+		width: min(100% - 2 * var(--gutter), var(--w-wide));
+		margin: 0 auto;
+		display: flex;
+		align-items: center;
+		gap: 36px;
+	}
+
+	.nav-brand {
+		margin-right: auto;
+		color: var(--text);
+		font-size: 19px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		transition: opacity 0.2s var(--ease);
+	}
+
+	.nav-brand:hover {
+		opacity: 0.72;
+		text-decoration: none;
+	}
+
+	.nav-links {
+		display: flex;
+		gap: 36px;
+		font-size: 14px;
+		letter-spacing: 0;
+	}
+
+	.nav-links a {
+		color: var(--text-2);
+		transition: color 0.2s var(--ease);
+	}
+
+	.nav-links a:hover,
+	.nav-links a[aria-current='page'] {
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.nav-actions {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.nav-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		height: 32px;
+		padding: 0 12px;
+		border-radius: 999px;
+		background: var(--chip-bg);
+		color: var(--text-2);
+		font-size: 13px;
+		font-weight: 500;
+		letter-spacing: 0;
+		transition: color 0.2s var(--ease);
+	}
+
+	.nav-pill:hover {
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.nav-pill :global(.icon) {
+		width: 15px;
+		height: 15px;
+	}
+
+	.nav-icon {
+		display: inline-grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 999px;
+		color: var(--text-2);
+		transition:
+			color 0.2s var(--ease),
+			background-color 0.2s var(--ease);
+	}
+
+	.nav-icon:hover {
+		color: var(--text);
+		background: var(--chip-bg);
+	}
+
+	.nav-icon :global(.icon) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.nav-icon :global(.i-sun),
+	:global([data-theme='dark']) .nav-icon :global(.i-moon) {
+		display: none;
+	}
+
+	:global([data-theme='dark']) .nav-icon :global(.i-sun) {
+		display: block;
+	}
+
+	/* ---------- 移动端菜单 ---------- */
+	.nav-burger {
+		display: none;
+	}
+
+	.burger {
+		position: relative;
+		width: 18px;
+		height: 12px;
+	}
+
+	.burger span {
+		position: absolute;
+		left: 0;
+		width: 100%;
+		height: 1.5px;
+		border-radius: 1px;
+		background: currentColor;
+		transition:
+			transform 0.3s var(--ease),
+			top 0.3s var(--ease);
+	}
+
+	.burger span:first-child {
+		top: 2.5px;
+	}
+
+	.burger span:last-child {
+		top: 8.5px;
+	}
+
+	.nav[data-menu-open] .burger span:first-child {
+		top: 5.5px;
+		transform: rotate(45deg);
+	}
+
+	.nav[data-menu-open] .burger span:last-child {
+		top: 5.5px;
+		transform: rotate(-45deg);
+	}
+
+	.nav-menu {
+		position: fixed;
+		inset: var(--nav-h) 0 0;
+		padding: 12px var(--gutter) 48px;
+		overflow-y: auto;
+		background: var(--bg);
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity 0.3s var(--ease),
+			visibility 0s linear 0.3s;
+	}
+
+	.nav[data-menu-open] .nav-menu {
+		opacity: 1;
+		visibility: visible;
+		transition: opacity 0.3s var(--ease);
+	}
+
+	.nav-menu a {
+		display: block;
+		padding: 10px 0;
+		color: var(--text);
+		font-size: 28px;
+		font-weight: 600;
+		letter-spacing: var(--tracking-head);
+		opacity: 0;
+		translate: 0 -8px;
+		transition:
+			opacity 0.4s var(--ease-out),
+			translate 0.4s var(--ease-out);
+	}
+
+	.nav-menu a:hover {
+		text-decoration: none;
+		color: var(--link);
+	}
+
+	.nav[data-menu-open] .nav-menu a {
+		opacity: 1;
+		translate: none;
+		transition-delay: calc(var(--i) * 45ms + 60ms);
+	}
+
+	@media (max-width: 734px) {
+		.nav-links {
+			display: none;
+		}
+
+		.nav-burger {
+			display: inline-grid;
+		}
+	}
+
+	@media (min-width: 735px) {
+		.nav-menu {
+			display: none;
+		}
+	}
+</style>
